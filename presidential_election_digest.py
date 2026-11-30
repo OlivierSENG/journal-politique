@@ -369,7 +369,7 @@ def render_body(d):
     parts.append("  | Le Pen | Mélenchon | Lisnard | Attal | Glucksmann | Autres | Score total |")
     parts.append("  | :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
     for lepen, lp, mel, ml, lis, li, aut, au, date, src in SONDAGES_RECENTS:
-        parts.append(f"  | {lepen} | {mel} | {lis} | {attal} | {glu} | {aut} | {score} |")
+        parts.append(f"  | {lepen} | {mel} | {lis} | {lp} | {li} | {aut} | {au} |")
     parts.append("  ──────────────────────────────────────────────────────────────")
     parts.append("  Sources : Le Figaro, Ipsos, Ifop. (Données filtrées)")
     parts.append("")
