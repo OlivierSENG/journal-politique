@@ -30,11 +30,4 @@ jobs:
           pip install requests beautifulsoup4 resend
 
       - name: Générer résumé IA + envoi email
-        env:
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          TO_EMAIL: arfalan1337@gmail.com
-        run: |
-          python ia_digest.py \
-            --to "$TO_EMAIL" \
-            --api-key "$RESEND_API_KEY" \
-            --emetteur onboarding@resend.dev
+        run: python ia_digest.py --to arfalan1337@gmail.com --api-key ${{ secrets.RESEND_API_KEY }} --emetteur onboarding@resend.dev
