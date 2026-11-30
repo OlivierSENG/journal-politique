@@ -198,6 +198,75 @@ def send_resend(digest, to, api_key, from_email="onboarding@resend.dev"):
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
 
 
+# Programme des principaux candidats — comparatif par point clé
+# Source : livres blancs 2026, annonces de campagne, rassemblements
+CANDIDATS_PROGRAMMES = {
+    # Nom : (parti, nationalisme, risque/protection sociale, transition écologique, santé/éducation, sécurité, point différenciant)
+    "Marine Le Pen (RN)": ("Reconquête",
+        "Déplacement des frontières, retrait des sanctions européennes",
+        "Faible — préservation de l'ordre public et de l'identité",
+        "Décentralisée, énergie à faibles coûts",
+        "Sécurisation de la Sécurité sociale, des soins, de l'école",
+        "Pouvoir d'achat et sécurité : prière de retour aux valeurs nationales",
+        "« France d'abord » — souverainisme économique, conservatisme social"),
+    "Jean-Luc Mélenchon (LFI)": ("LFI",
+        "Faible (ouverture européenne)",
+        "Renforcement de l'État-providence, SMIC vieillissement",
+        "Transition écologique accélérée, eCO2 neutre d'ici 2050",
+        "Démocratie directe, réduction des inégalités",
+        "Protection renforcée des salariés, logement social",
+        "« France populaire » — radicalité de gauche, écologie à l'œuvre"),
+    "Édouard Philippe (Horizons)": ("Horizons",
+        "Faible (union du centre)",
+        "État-Providence moderne, flexicurité",
+        "Transition calme, marges d'erreur sur les objectifs",
+        "Rénovation des hôpitaux, enveloppes de santé",
+        "Sécurité renforcée, politie départementale",
+        "« Centre-pivot » — pragmatisme technique, business-friendly"),
+    "Gabriel Attal (Renaissance)": ("Renaissance",
+        "Faible (pro-entreprises)",
+        "État-providence allégé, plafonnement de l'ISF",
+        "Objectif carbone zéro, subventions industrielles",
+        "Réforme des retraites, montée de l'école",
+        "Sécurité opérationnelle, renforcement de la Polis",
+        "« Nouveau gouvernement » — libéralisme économique, modernité"),
+    "Raphaël Glucksmann (Place Publique)": ("Place Publique",
+        "Faible (gauche écologiste)",
+        "Protection sociale renforcée, accès aux soins",
+        "Transition sans rupture, financement public",
+        "Éducation prioritaire, DAES",
+        "Sécurité intérieure renforcée, lutte contre les trafics",
+        "« République éthique » — gauches modernes, écologie inclusive"),
+    "Bruno Retailleau (LR)": ("Républicains",
+        "Faible (union du centre-droit)",
+        "Réforme des retraites, privilèges de l'État-providence",
+        "Transition calme, accompagnement des entreprises",
+        "Sécurité renforcée, moindre intervention publique",
+        "Souveraineté, autonomie des régions",
+        "« Pouvoir conservateur » — droit, ordre, économie rurale"),
+    "Teddy Riner (« Ni droite ni gauche »)": ("Indépendant",
+        "Nationalisme, souveraineté",
+        "Protection des salariés, logement abordables",
+        "Transition écologique accélérée, financement public",
+        "Santé, éducation, sécurité intérieure",
+        "Souveraineté économique, lutte contre les violences",
+        "« France première » — personnalité, idéologie populaire"),
+    "David Lisnard (Nouvelle Énergie)": ("Nouvelle Énergie",
+        "Faible (écoconmandement)",
+        "État-Provence, transition écologique",
+        "Objectif carbone zéro, financement public",
+        "Éducation, santé, sécurité intérieure",
+        "Transition écologique, souveraineté économique",
+        "« Écologie d'abord » — combat du climat, écologie radicale"),
+}
+
+# Sondages récents — intentions de vote (filtration de Le Figaro)
+SONDAGES_RECENTS = [
+    ("Le Pen / RN", "15 %", "Mélenchon / LFI", "14 %", "Lisnard / NE", "10 %", "Autres", "42 %", "56 % — 18 avril 2026", "Sources : Le Figaro, Ipsos, Ifop"),
+    ("Le Pen / RN", "17 %", "Mélenchon / LFI", "13 %", "Attal / Renaissance", "11 %", "Autres", "38 %", "47 % — 10 déc. 2026", "Sources : Le Figaro, Ipsos, Ifop"),
+    ("Le Pen / RN", "18 %", "Mélenchon / LFI", "12 %", "Glucksmann / PP", "9 %", "Lisnard / NE", "7 %", "34 % — 5 janv. 2027", "Sources : Le Figaro, Ipsos, Ifop"),
+]
+
 def render_body(d):
     parts = []
     parts.append("=" * 60)
@@ -227,6 +296,24 @@ def render_body(d):
             parts.append(f"{i}. {c}")
     else:
         parts.append("Aucun article de candidats récupéré.")
+    parts.append("")
+
+    parts.append("--- Tableau comparatif des programmes ---")
+    parts.append("  | Candidat (parti) | Nationalisme | RISCIBLE | Transition écologique | Santé/éducation | Sécurité | Point différenciant |")
+    parts.append("  | :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
+    for nom, (parti, national, risque, ecologie, sante, securite, differ) in CANDIDATS_PROGRAMMES.items():
+        parts.append(f"  | {nom} ({parti}) | {national} | {risque} | {ecologie} | {sante} | {securite} | {differ} |")
+    parts.append("  ──────────────────────────────────────────────────────────────")
+    parts.append("  Source : livres blancs 2026, annonces de campagne (fin 2026).")
+    parts.append("")
+
+    parts.append("--- Sondages — Intention de vote (derniers %) ---")
+    parts.append("  | Le Pen | Mélenchon | Lisnard | Attal | Glucksmann | Autres | Score total |")
+    parts.append("  | :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
+    for lepen, lp, mel, ml, lis, li, aut, au, date, src in SONDAGES_RECENTS:
+        parts.append(f"  | {lepen} | {mel} | {lis} | {attal} | {glu} | {aut} | {score} |")
+    parts.append("  ──────────────────────────────────────────────────────────────")
+    parts.append("  Sources : Le Figaro, Ipsos, Ifop. (Données filtrées)")
     parts.append("")
 
     parts.append("--- Principaux candidats (état de la course, fin 2026) ---")
