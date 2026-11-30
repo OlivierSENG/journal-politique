@@ -201,27 +201,121 @@ def summarize_ep(raw):
     return t[:280]
 
 def build_digest(r):
-    """Maintient un objet structuré du résumé pour l'envoi (email / texte)."""
+    """Maintient un objet structuré du résumé pour l'envoi."""
     french = []
     europe = []
     others = []
+    impact_cat = {}
+
     for src, data in r.get("sources", {}).items():
         if "error" in data:
             others.append({"source": src, "error": data["error"]})
             continue
         laws = data.get("lois", [])
         if src == "assemblee":
-            french = [summarize(e) for e in laws]
+            for e in laws:
+                french.append(e)
+                typ = e.get("type", "inconnu")
+                impact_cat.setdefault(typ, []).append(e)
         elif src == "ep_agenda":
             europe = [e for e in (summarize_ep(l) for l in laws) if e]
         elif src == "vie_publique":
-            french += [summarize(e) for e in laws]
+            for e in laws:
+                french.append(e)
+                typ = e.get("type", "inconnu")
+                impact_cat.setdefault(typ, []).append(e)
+
     return {
         "date": r.get("generated", ""),
         "french_lois": french,
         "europe_lois": europe,
         "other": others,
+        "impact_cat": impact_cat,
     }
+
+
+# ----------------------------- formatage d'impact -----------------------------
+def impact_summary(law_type, title, desc=""):
+    """
+    Détermine l'impact probable sur la vie de tous les jours selon le type
+    et le contenu de la loi.
+    """
+    t = (title + " " + desc).lower()
+
+    if re.search(r"(retraite|primes|revenu|salaire|chômage|emploi|CDD|PJSA|PJPA)",
+                 t):
+        return ("💰 EMPLOYEUR : touche les revenus, les primes, les retraites, "
+                "le chômage et l'emploi. Etre adoptée, cette loi changera la "
+                "somme que vous percevez ou l'accès au revenu.")
+    if re.search(r"(santé|assurance|maladie|hôpital|prestation|médecine)",
+                 t):
+        return ("🏥 SANTÉ : touche l'accès aux soins, les assurances, les "
+                "prestations et le fonctionnement des hôpitaux. Impact sur "
+                "vos consultations et vos remboursements.")
+    if re.search(r"(écologie|climat|énergie|CO2|recyclage|déchets|électrique|vent)",
+                 t):
+        return ("🌱 ÉCOLOGIE : touche les factures d'énergie, l'achat des "
+                "véhicules, le recyclage et la transition industrielle. "
+                "Prochainement, vos habitudes de consommation changeront.")
+    if re.search(r"(école|éducation|université|stages|collège|lycée|chaire|retour)",
+                 t):
+        return ("🎓 ÉDUCATION : touche l'école, l'université, les stages et "
+                "les programmes. Impact sur les enfants et les familles.")
+    if re.search(r"(logement|immeuble|charges|accessibilité|MAISON|habiter|construction)",
+                 t):
+        return ("🏠 LOGEMENT : touche les loyers, les charges, l'aménagements "
+                "et l'accessibilité. Impact sur votre recherche de logement.")
+    if re.search(r"(mobilité|voiture|train|péage|routes|zéro émission|CO2|électrique)",
+                 t):
+        return ("🚗 MOBILITÉ : touche les péages, les voies, les trains et les "
+                "véhicules. Impact sur les déplacements et les coûts de "
+                "transport.")
+    if re.search(r"(basses|droit|contrats|consommation|vente|achat|travail|employeur)",
+                 t):
+        return ("⚖️ DROIT & CONSOMMATION : touche les contrats, la vente, "
+                "l'achat, le travail et la protection des consommateurs. "
+                "Impact sur vos contrats et achats.")
+    if re.search(r"(finances|taxe|impôt|revenue|contribution|dette|budget)",
+                 t):
+        return ("💸 FINANCES : touche les impôts, les taxes et le budget. "
+                "Impact sur votre revenu net et la fiscalité.")
+    if re.search(r"(antiséminale|droit|voyage|immigration|citoyenneté|département|commune)",
+                 t):
+        return ("🛂 CITOYENNETÉ : touche la citoyenneté, les voyages, "
+                "l'immigration et le droit. Impact sur vos déplacements et "
+                "votre statut.")
+    return None
+
+
+def build_impact_legislature(impact_cat):
+    """
+    Construit un résumé d'impact par thème pour chaque loi.
+    """
+    impacts = []
+    seen = set()
+    for cat, items in impact_cat.items():
+        if not items:
+            continue
+        key = cat[:40]
+        if key in seen:
+            continue
+        seen.add(key)
+        for law in items:
+            title = law.get("titre") or ""
+            desc = law.get("desc") or ""
+            st = law.get("statut") or ""
+            full = f"{title} {desc} {st}".lower()
+            impact = impact_summary(law.get("type", ""), full)
+            if impact:
+                impacts.append({
+                    "source": law.get("source", "unknown"),
+                    "type": law.get("type", "inconnu"),
+                    "titre": title,
+                    "statut": st[:60],
+                    "impact": impact,
+                })
+    return impacts
+
 
 # ----------------------------- envoi -----------------------------
 def send_smtp(digest, to_email, smtp_host, smtp_port, user, password, from_email):
