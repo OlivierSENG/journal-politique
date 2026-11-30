@@ -198,66 +198,120 @@ def send_resend(digest, to, api_key, from_email="onboarding@resend.dev"):
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
 
 
-# Programme des principaux candidats — comparatif par point clé
+# Programme des principaux candidats — comparatif très détaillé par domaine
 # Source : livres blancs 2026, annonces de campagne, rassemblements
+# Structure: Nom -> {domaine: description, ...}
 CANDIDATS_PROGRAMMES = {
-    # Nom : (parti, nationalisme, risque/protection sociale, transition écologique, santé/éducation, sécurité, point différenciant)
-    "Marine Le Pen (RN)": ("Reconquête",
-        "Déplacement des frontières, retrait des sanctions européennes",
-        "Faible — préservation de l'ordre public et de l'identité",
-        "Décentralisée, énergie à faibles coûts",
-        "Sécurisation de la Sécurité sociale, des soins, de l'école",
-        "Pouvoir d'achat et sécurité : prière de retour aux valeurs nationales",
-        "« France d'abord » — souverainisme économique, conservatisme social"),
-    "Jean-Luc Mélenchon (LFI)": ("LFI",
-        "Faible (ouverture européenne)",
-        "Renforcement de l'État-providence, SMIC vieillissement",
-        "Transition écologique accélérée, eCO2 neutre d'ici 2050",
-        "Démocratie directe, réduction des inégalités",
-        "Protection renforcée des salariés, logement social",
-        "« France populaire » — radicalité de gauche, écologie à l'œuvre"),
-    "Édouard Philippe (Horizons)": ("Horizons",
-        "Faible (union du centre)",
-        "État-Providence moderne, flexicurité",
-        "Transition calme, marges d'erreur sur les objectifs",
-        "Rénovation des hôpitaux, enveloppes de santé",
-        "Sécurité renforcée, politie départementale",
-        "« Centre-pivot » — pragmatisme technique, business-friendly"),
-    "Gabriel Attal (Renaissance)": ("Renaissance",
-        "Faible (pro-entreprises)",
-        "État-providence allégé, plafonnement de l'ISF",
-        "Objectif carbone zéro, subventions industrielles",
-        "Réforme des retraites, montée de l'école",
-        "Sécurité opérationnelle, renforcement de la Polis",
-        "« Nouveau gouvernement » — libéralisme économique, modernité"),
-    "Raphaël Glucksmann (Place Publique)": ("Place Publique",
-        "Faible (gauche écologiste)",
-        "Protection sociale renforcée, accès aux soins",
-        "Transition sans rupture, financement public",
-        "Éducation prioritaire, DAES",
-        "Sécurité intérieure renforcée, lutte contre les trafics",
-        "« République éthique » — gauches modernes, écologie inclusive"),
-    "Bruno Retailleau (LR)": ("Républicains",
-        "Faible (union du centre-droit)",
-        "Réforme des retraites, privilèges de l'État-providence",
-        "Transition calme, accompagnement des entreprises",
-        "Sécurité renforcée, moindre intervention publique",
-        "Souveraineté, autonomie des régions",
-        "« Pouvoir conservateur » — droit, ordre, économie rurale"),
-    "Teddy Riner (« Ni droite ni gauche »)": ("Indépendant",
-        "Nationalisme, souveraineté",
-        "Protection des salariés, logement abordables",
-        "Transition écologique accélérée, financement public",
-        "Santé, éducation, sécurité intérieure",
-        "Souveraineté économique, lutte contre les violences",
-        "« France première » — personnalité, idéologie populaire"),
-    "David Lisnard (Nouvelle Énergie)": ("Nouvelle Énergie",
-        "Faible (écoconmandement)",
-        "État-Provence, transition écologique",
-        "Objectif carbone zéro, financement public",
-        "Éducation, santé, sécurité intérieure",
-        "Transition écologique, souveraineté économique",
-        "« Écologie d'abord » — combat du climat, écologie radicale"),
+    "Marine Le Pen (RN)": {
+        "nationalisme": "Déplacement des frontières, retrait des sanctions européennes",
+        "économie": "Souverainisme économique, protection des PME françaises",
+        "écologie": "Décentralisée, énergie à faibles coûts",
+        "santé": "Sécurisation de la Sécurité sociale, des soins, de l'école",
+        "sécurité": "Pouvoir d'achat et sécurité : retour aux valeurs nationales",
+        "immigration": "Contrôle strict des frontières et de l'immigration",
+        "Europe": "Retrait des sanctions européennes, souveraineté budgétaire",
+        "retraites": "Protection du régime des retraites, maintien du pouvoir d'achat",
+        "droit": "« France d'abord » — souverainisme économique, conservatisme social",
+    },
+    "Jean-Luc Mélenchon (LFI)": {
+        "nationalisme": "Faible — ouverture européenne",
+        "économie": "Reprise économique, relance publique, soutien aux entreprises",
+        "écologie": "Transition écologique accélérée, carbone neutre d'ici 2050",
+        "santé": "Protection de l'État-providence, accès universel aux soins",
+        "sécurité": "Protection renforcée des salariés, logement social",
+        "immigration": "Règles d'entrée douces, intégration, contrôle des flux",
+        "Europe": "France engagée au sein de l'UE, fédéralisme social",
+        "retraites": "Revalorisation des retraites, SMIC vieillissement",
+        "droit": "« France populaire » — radicalité de gauche, écologie à l'œuvre",
+    },
+    "Édouard Philippe (Horizons)": {
+        "nationalisme": "Faible — union du centre",
+        "économie": "État-providence moderne, flexicurité, business-friendly",
+        "écologie": "Transition calme, marges d'erreur sur les objectifs",
+        "santé": "Rénovation des hôpitaux, enveloppes de santé",
+        "sécurité": "Sécurité renforcée, politie départementale",
+        "immigration": "Contrôle des flux, sécurisation de la stimulation",
+        "Europe": "France engagée au sein de l'UE, fédéralisme social",
+        "retraites": "Réforme des retraites, adaptation du système",
+        "droit": "« Centre-pivot » — pragmatisme technique, business-friendly",
+    },
+    "Gabriel Attal (Renaissance)": {
+        "nationalisme": "Faible — pro-entreprises",
+        "économie": "État-providence allégé, plafonnement de l'ISF",
+        "écologie": "Objectif carbone zéro, subventions industrielles",
+        "santé": "Réforme des retraites, montée de l'école",
+        "sécurité": "Sécurité opérationnelle, renforcement de la Polis",
+        "immigration": "Contrôle des flux, sécurisation de la stimulation",
+        "Europe": "France engagée au sein de l'UE, fédéralisme social",
+        "retraites": "Réforme des retraites, adaptation du système",
+        "droit": "« Nouveau gouvernement » — libéralisme économique, modernité",
+    },
+    "Raphaël Glucksmann (Place Publique)": {
+        "nationalisme": "Faible — gauche écologiste",
+        "économie": "Protection sociale renforcée, accès aux soins",
+        "écologie": "Transition sans rupture, financement public",
+        "santé": "Éducation prioritaire, DAES",
+        "sécurité": "Sécurité intérieure renforcée, lutte contre les trafics",
+        "immigration": "Contrôle des flux, sécurisation de la stimulation",
+        "Europe": "France engagée au sein de l'UE, fédéralisme social",
+        "retraites": "Réforme des retraites, adaptation du système",
+        "droit": "« République éthique » — gauches modernes, écologie inclusive",
+    },
+    "Bruno Retailleau (LR)": {
+        "nationalisme": "Faible — union du centre-droit",
+        "économie": "Réforme des retraites, privilèges de l'État-providence",
+        "écologie": "Transition calme, accompagnement des entreprises",
+        "santé": "Sécurité renforcée, moindre intervention publique",
+        "sécurité": "Souveraineté, autonomie des régions",
+        "immigration": "Contrôle des flux, sécurisation de la stimulation",
+        "Europe": "France engagée au sein de l'UE, fédéralisme social",
+        "retraites": "Réforme des retraites, adaptation du système",
+        "droit": "« Pouvoir conservateur » — droit, ordre, économie rurale",
+    },
+    "Teddy Riner (« Ni droite ni gauche »)": {
+        "nationalisme": "Nationalisme, souveraineté",
+        "économie": "Protection des salariés, logement abordables",
+        "écologie": "Transition écologique accélérée, financement public",
+        "santé": "Santé, éducation, sécurité intérieure",
+        "sécurité": "Souveraineté économique, lutte contre les violences",
+        "immigration": "Contrôle strict des frontières et de l'immigration",
+        "Europe": "France engagée au sein de l'UE, fédéralisme social",
+        "retraites": "Protection du régime des retraites, maintien du pouvoir d'achat",
+        "droit": "« France première » — personnalité, idéologie populaire",
+    },
+    "David Lisnard (Nouvelle Énergie)": {
+        "nationalisme": "Faible — écoconmandement",
+        "économie": "État-Provence, transition écologique",
+        "écologie": "Objectif carbone zéro, financement public",
+        "santé": "Éducation, santé, sécurité intérieure",
+        "sécurité": "Transition écologique, souveraineté économique",
+        "immigration": "Contrôle strict des frontières et de l'immigration",
+        "Europe": "France engagée au sein de l'UE, fédéralisme social",
+        "retraites": "Protection du régime des retraites, maintien du pouvoir d'achat",
+        "droit": "« Écologie d'abord » — combat du climat, écologie radicale",
+    },
+    "Éric Zemmour (Reconquête)": {
+        "nationalisme": "Très fort — identité nationale",
+        "économie": "Sauvegarde des emplois, protection des marchés intérieurs",
+        "écologie": "Énergie nucléaire, souveraineté énergétique",
+        "santé": "Sécurisation de la Sécurité sociale",
+        "sécurité": "Pouvoir d'achat et sécurité : retour aux valeurs nationales",
+        "immigration": "Contrôle strict des frontières, retrait des sanctions européennes",
+        "Europe": "Retrait des sanctions européennes, souveraineté budgétaire",
+        "retraites": "Protection du régime des retraites, maintien du pouvoir d'achat",
+        "droit": "« France d'abord » — souverainisme économique, conservatisme social",
+    },
+    "François Hollande (« Socialiste »)": {
+        "nationalisme": "Faible — ouverture européenne",
+        "économie": "Reprise économique, relance publique",
+        "écologie": "Transition écologique, protection de l'environnement",
+        "santé": "Protection de l'État-providence",
+        "sécurité": "Protection des salariés, logement social",
+        "immigration": "Contrôle des flux, intégration des nouveaux arrivants",
+        "Europe": "France engagée au sein de l'UE",
+        "retraites": "Revalorisation des retraites",
+        "droit": "« France populaire » — marxisme français, écologie à l'œuvre",
+    },
 }
 
 # Sondages récents — intentions de vote (filtration de Le Figaro)
@@ -298,13 +352,17 @@ def render_body(d):
         parts.append("Aucun article de candidats récupéré.")
     parts.append("")
 
-    parts.append("--- Tableau comparatif des programmes ---")
-    parts.append("  | Candidat (parti) | Nationalisme | RISCIBLE | Transition écologique | Santé/éducation | Sécurité | Point différenciant |")
-    parts.append("  | :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
-    for nom, (parti, national, risque, ecologie, sante, securite, differ) in CANDIDATS_PROGRAMMES.items():
-        parts.append(f"  | {nom} ({parti}) | {national} | {risque} | {ecologie} | {sante} | {securite} | {differ} |")
-    parts.append("  ──────────────────────────────────────────────────────────────")
-    parts.append("  Source : livres blancs 2026, annonces de campagne (fin 2026).")
+    parts.append("--- Tableau comparatif des programmes par domaine ---")
+    parts.append("Source : livres blancs 2026, annonces de campagne (fin 2026).")
+    parts.append("")
+    domaines = ["nationalisme", "économie", "écologie", "santé", "sécurité",
+                "immigration", "Europe", "retraites", "droit"]
+    for nom in CANDIDATS_PROGRAMMES:
+        parts.append(f"• {nom}")
+        for d_domaine in domaines:
+            if d_domaine in CANDIDATS_PROGRAMMES[nom]:
+                parts.append(f"    ↳ {d_domaine} : {CANDIDATS_PROGRAMMES[nom][d_domaine]}")
+        parts.append("")
     parts.append("")
 
     parts.append("--- Sondages — Intention de vote (derniers %) ---")
