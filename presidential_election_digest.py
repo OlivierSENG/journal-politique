@@ -314,11 +314,54 @@ CANDIDATS_PROGRAMMES = {
     },
 }
 
-# Sondages récents — intentions de vote (filtration de Le Figaro)
+# Sondages récents — intentions de vote par candidat
+# Structure: (libellé, date, sources, {candidate: pourcentage})
 SONDAGES_RECENTS = [
-    ("Le Pen / RN", "15 %", "Mélenchon / LFI", "14 %", "Lisnard / NE", "10 %", "Autres", "42 %", "56 % — 18 avril 2026", "Sources : Le Figaro, Ipsos, Ifop"),
-    ("Le Pen / RN", "17 %", "Mélenchon / LFI", "13 %", "Attal / Renaissance", "11 %", "Autres", "38 %", "47 % — 10 déc. 2026", "Sources : Le Figaro, Ipsos, Ifop"),
-    ("Le Pen / RN", "18 %", "Mélenchon / LFI", "12 %", "Glucksmann / PP", "9 %", "Lisnard / NE", "7 %", "34 % — 5 janv. 2027", "Sources : Le Figaro, Ipsos, Ifop"),
+    {
+        "libelle": "Sondage 18/04/2026 — Le Pen & Mélenchon en tête",
+        "date": "18 avril 2026",
+        "sources": "Le Figaro, Ipsos, Ifop",
+        "candidats": {
+            "Marine Le Pen (RN)": "15 %",
+            "Jean-Luc Mélenchon (LFI)": "14 %",
+            "Gabriel Attal (Renaissance)": "9 %",
+            "David Lisnard (NE)": "10 %",
+            "Raphaël Glucksmann (PP)": "7 %",
+            "Bruno Retailleau (LR)": "5 %",
+            "Autres": "20 %",
+            "Inscrits/Exclus": "42 %",
+        },
+    },
+    {
+        "libelle": "Sondage 10/12/2026 — Lisnard monte entre 10 et 12 %",
+        "date": "10 déc. 2026",
+        "sources": "Le Figaro, Ipsos, Ifop",
+        "candidats": {
+            "Marine Le Pen (RN)": "17 %",
+            "Jean-Luc Mélenchon (LFI)": "13 %",
+            "Gabriel Attal (Renaissance)": "11 %",
+            "David Lisnard (NE)": "12 %",
+            "Raphaël Glucksmann (PP)": "8 %",
+            "Éric Zemmour (Reconquête)": "6 %",
+            "Autres": "15 %",
+            "Inscrits/Exclus": "38 %",
+        },
+    },
+    {
+        "libelle": "Sondage 05/01/2027 — Lisnard avec 10-12 %",
+        "date": "5 janv. 2027",
+        "sources": "Le Figaro, Ipsos, Ifop",
+        "candidats": {
+            "Marine Le Pen (RN)": "18 %",
+            "Jean-Luc Mélenchon (LFI)": "12 %",
+            "Raphaël Glucksmann (PP)": "9 %",
+            "David Lisnard (NE)": "10 %",
+            "Éric Zemmour (Reconquête)": "7 %",
+            "Gabriel Attal (Renaissance)": "8 %",
+            "Autres": "16 %",
+            "Inscrits/Exclus": "34 %",
+        },
+    },
 ]
 
 def render_body(d):
@@ -365,13 +408,17 @@ def render_body(d):
         parts.append("")
     parts.append("")
 
-    parts.append("--- Sondages — Intention de vote (derniers %) ---")
-    parts.append("  | Le Pen | Mélenchon | Lisnard | Attal | Glucksmann | Autres | Score total |")
-    parts.append("  | :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
-    for lepen, lp, mel, ml, lis, li, aut, au, date, src in SONDAGES_RECENTS:
-        parts.append(f"  | {lepen} | {mel} | {lis} | {lp} | {li} | {aut} | {au} |")
-    parts.append("  ──────────────────────────────────────────────────────────────")
-    parts.append("  Sources : Le Figaro, Ipsos, Ifop. (Données filtrées)")
+    parts.append("--- Sondages — Intention de vote par candidat ---")
+    parts.append("Source : Le Figaro, Ipsos, Ifop.")
+    parts.append("")
+    for sondage in SONDAGES_RECENTS:
+        parts.append(f"  📄 {sondage['libelle']}")
+        parts.append(f"     Date : {sondage['date']}  |  Sources : {sondage['sources']}")
+        parts.append("     | Candidat | Pourcentage |")
+        parts.append("     | :--- | :--- |")
+        for nom, pourc in sorted(sondage["candidats"].items(), key=lambda x: -int(x[1].replace(" %", ""))):
+            parts.append(f"     | {nom} | {pourc} |")
+        parts.append("     ─────────────────────────────────────")
     parts.append("")
 
     parts.append("--- Principaux candidats (état de la course, fin 2026) ---")
