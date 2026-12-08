@@ -316,24 +316,30 @@ def build_model_table(digest):
          "meilleur": "Fast, léger, budget", "limites": "Moins puissant"},
     ]
 
+    # --- CONSTRUCTION DU RÉSUMÉ DE TABLEAUX ---
     lines = []
-    lines.append("  ──────────────────────────────────────────────────────────────")
-    lines.append("  6) MODÈLES GRATUITS / OPEN-WEIGHTS — CARACTÉRISTIQUES COMPLÈTES")
+    lines.append("=" * 72)
+    lines.append("  RÉSUMÉ DES MODÈLES IA — GRATUITS vs PAYANTS")
+    lines.append("=" * 72)
+    lines.append("")
+
+    # --- MODÈLES GRATUITS ---
+    lines.append("  1) MODÈLES GRATUITS / OPEN-WEIGHTS — CARACTÉRISTIQUES COMPLÈTES")
     lines.append("  " + "─" * 60)
-    lines.append("  | Modèle | Éditeur | Type | Contexte | Multi-langue | Vitesse | Meilleur pour |")
-    lines.append("  | :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
+    lines.append("  | Modèle | Éditeur | Type | Contexte | Multi-langue | Vitesse | Meilleur pour | Limites |")
+    lines.append("  | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
     for m in free_model_table:
         lines.append(
             f"  | {m['nom']} | {m['editeur']} | {m['type']} | {m['contexte']} | "
-            f"{m['multi']} | {m['vitesse']} | {m['meilleur']} |"
+            f"{m['multi']} | {m['vitesse']} | {m['meilleur']} | {m['limites']} |"
         )
-    lines.append("  ──────────────────────────────────────────────────────────────")
-    lines.append("  Choix : léger/rapide → Gemma 4 2B | GPU + perf → Qwen3.8 27B |")
+    lines.append("  " + "─" * 60)
+    lines.append("  Conseil : Léger/rapide → Gemma 4 2B | GPU + perf → Qwen3.8 27B |")
     lines.append("  Long context → Llama 4 Scout | Sans config → Gemini Flash")
     lines.append("")
 
-    # --- PAYANTS : tableau comparatif ---
-    lines.append("  7) MODÈLES PAYANTS — RÉCAPITULATIF COMPARATIF")
+    # --- MODÈLES PAYANTS ---
+    lines.append("  2) MODÈLES PAYANTS — RÉCAPITULATIF COMPARATIF")
     lines.append("  " + "─" * 60)
     lines.append("  | Modèle | Éditeur | Prix entrée/sortie | Contexte | Meilleur pour |")
     lines.append("  | :--- | :--- | :--- | :--- | :--- |")
@@ -341,78 +347,11 @@ def build_model_table(digest):
         lines.append(
             f"  | {m['nom']} | {m['editeur']} | {m['prix']} | {m['contexte']} | {m['meilleur']} |"
         )
-    lines.append("  ──────────────────────────────────────────────────────────────")
+    lines.append("  " + "─" * 60)
     lines.append("  Sources : 9to5google, aibusinessweekly, benchmarks 2026.")
-    lines.append("")
+    lines.append("=" * 72)
 
-    # BOOST : Résultat complet du résumé
-    result = []
-    result.append("=" * 72)
-    result.append("  RÉSUMÉ IA — ACTUALITÉ QUOTIDIEN")
-    result.append(f"  Généré le : {digest['date']}")
-    result.append(f"  Sources : {digest['total_items']} articles consultés")
-    result.append("=" * 72)
-    result.append("")
-    result.append("  1) ACTUALITÉ IA — DERNIERS LANCEMENTS")
-    result.append("  " + "-" * 60)
-    for a in digest.get("announcements", []):
-        title = a.get("title", "").strip() or a.get("source", "")
-        result.append(f"  • {title}")
-        if a.get("snippet") and len(a["snippet"]) < 300:
-            result.append(f"    ↳ {a['snippet'][:180]}")
-        if a.get("url"):
-            result.append(f"    ↳ {a['url']}")
-    result.append("")
-
-    # MODÈLES GRATUITS (section conseil de choix)
-    result.append("  2) MODÈLES GRATUITS — COMMENT CHOISIR")
-    result.append("  " + "─" * 60)
-    for fm in digest.get("free_models", []):
-        t = (fm.get("title") or "").strip()
-        s = (fm.get("snippet") or "").strip()
-        if t and not t.startswith("["):
-            result.append(f"  • {t} : {s[:170]}")
-    result.append("")
-
-    # MODÈLES PAYANTS (tableau comparatif)
-    result.append("  3) MODÈLES PAYANTS — RÉCAPITULATIF")
-    result.append("  " + "-" * 60)
-    result.append("  | Modèle | Éditeur | Prix entrée/sortie | Contexte | Meilleur pour |")
-    result.append("  | :--- | :--- | :--- | :--- | :--- |")
-    for m in model_table:
-        result.append(
-            f"  | {m['nom']} | {m['editeur']} | {m['prix']} | {m['contexte']} | {m['meilleur']} |"
-        )
-    result.append("")
-
-    # AGENTS
-    result.append("  4) AGENTS IA — GRATUITS")
-    result.append("  " + "-" * 60)
-    for ag in digest.get("agents", []):
-        title = ag.get("title", "").strip()
-        s = (ag.get("snippet") or "").strip()
-        if title and not title.startswith("["):
-            result.append(f"  • {title} : {s[:150]}")
-    result.append("")
-
-    # ARTÈRES
-    result.append("  5) ARTÈRES D'INFORMATIONS")
-    result.append("  " + "-" * 60)
-    for p in digest.get("info_pages", []):
-        title = (p.get("title") or "").strip()
-        body = (p.get("body") or "").strip()
-        if title and len(body) > 80:
-            result.append(f"  • {title[:110]}")
-            result.append(f"    ↳ {body[:220]}")
-    result.append("")
-
-    result.append("=" * 72)
-    result.append("  Sources : " + str(digest.get("queries", [])))
-    result.append("=" * 72)
-
-    # Concaténer les deux parties
-    full = "\n".join(lines) + "\n" + "\n".join(result)
-    return full
+    return "\n".join(lines)
 
 
 # ---------------------------------------------------------------
