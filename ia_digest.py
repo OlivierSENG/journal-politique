@@ -350,7 +350,76 @@ def build_model_table(digest):
     lines.append("  " + "─" * 60)
     lines.append("  Sources : 9to5google, aibusinessweekly, benchmarks 2026.")
     lines.append("=" * 72)
+    lines.append("")
 
+    # --- RÉSUMÉ DE L'ACTUALITÉ IA (sections en détail) ---
+    result = []
+    result.append("=" * 72)
+    result.append("  RÉSUMÉ IA — ACTUALITÉ QUOTIDIEN")
+    result.append(f"  Généré le : {digest['date']}")
+    result.append(f"  Sources : {digest['total_items']} articles consultés")
+    result.append("=" * 72)
+    result.append("")
+
+    # 1) ACTUALITÉ IA — DERNIERS LANCEMENTS
+    result.append("  1) ACTUALITÉ IA — DERNIERS LANCEMENTS")
+    result.append("  " + "-" * 60)
+    for a in digest.get("announcements", []):
+        title = a.get("title", "").strip() or a.get("source", "")
+        result.append(f"  • {title}")
+        if a.get("snippet") and len(a["snippet"]) < 300:
+            result.append(f"    ↳ {a['snippet'][:180]}")
+        if a.get("url"):
+            result.append(f"    ↳ {a['url']}")
+    result.append("")
+
+    # 2) MODÈLES GRATUITS — COMMENT CHOISIR
+    result.append("  2) MODÈLES GRATUITS — COMMENT CHOISIR")
+    result.append("  " + "─" * 60)
+    for fm in digest.get("free_models", []):
+        t = (fm.get("title") or "").strip()
+        s = (fm.get("snippet") or "").strip()
+        if t and not t.startswith("["):
+            result.append(f"  • {t} : {s[:170]}")
+    result.append("")
+
+    # 3) MODÈLES PAYANTS — RÉCAPITULATIF
+    result.append("  3) MODÈLES PAYANTS — RÉCAPITULATIF")
+    result.append("  " + "-" * 60)
+    result.append("  | Modèle | Éditeur | Prix entrée/sortie | Contexte | Meilleur pour |")
+    result.append("  | :--- | :--- | :--- | :--- | :--- |")
+    for m in model_table:
+        result.append(
+            f"  | {m['nom']} | {m['editeur']} | {m['prix']} | {m['contexte']} | {m['meilleur']} |"
+        )
+    result.append("")
+
+    # 4) AGENTS IA — GRATUITS
+    result.append("  4) AGENTS IA — GRATUITS")
+    result.append("  " + "-" * 60)
+    for ag in digest.get("agents", []):
+        title = ag.get("title", "").strip()
+        s = (ag.get("snippet") or "").strip()
+        if title and not title.startswith("["):
+            result.append(f"  • {title} : {s[:150]}")
+    result.append("")
+
+    # 5) ARTÈRES D'INFORMATIONS
+    result.append("  5) ARTÈRES D'INFORMATIONS")
+    result.append("  " + "-" * 60)
+    for p in digest.get("info_pages", []):
+        title = (p.get("title") or "").strip()
+        body = (p.get("body") or "").strip()
+        if title and len(body) > 80:
+            result.append(f"  • {title[:110]}")
+            result.append(f"    ↳ {body[:220]}")
+    result.append("")
+
+    result.append("=" * 72)
+    result.append("  Sources : " + str(digest.get("queries", [])))
+    result.append("=" * 72)
+
+    lines.extend(result)
     return "\n".join(lines)
 
 
