@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 import argparse
 from datetime import datetime
 from urllib.parse import quote
+from email.utils import parsedate_to_datetime
 
 import requests
 from bs4 import BeautifulSoup
@@ -49,13 +50,16 @@ DIRECT_SOURCES = [
 # ---------------------------------------------------------------
 # 1. Prendre l'actualité IA (requêtes HTTP directes)
 # ---------------------------------------------------------------
-def fetch_ai_news(queries, limit=4):
-    """Récupère l'actualité IA via des appels HTTP directs."""
+def fetch_ai_news(queries, limit=4, days=7):
+    """Récupère l'actualité IA des N derniers jours via des appels HTTP directs."""
+    cutoff_ts = datetime.now().timestamp() - days * 86400
     items = []
     seen = set()
 
-    def add_item(source, title, url, snippet=""):
+    def add_item(source, title, url, snippet="", ts=None):
         if not title or not url:
+            return
+        if ts is not None and ts < cutoff_ts:
             return
         title = re.sub(r"\s+", " ", title).strip()
         snippet = re.sub(r"\s+", " ", snippet).strip()
@@ -70,9 +74,9 @@ def fetch_ai_news(queries, limit=4):
             "title": title[:200], "url": url, "snippet": snippet[:300],
         })
 
-    # 1) Hacker News — récents AI/ML
+    # 1) Hacker News — récents AI/ML (filtre temporel côté API + client)
     try:
-        url = "https://hn.algolia.com/api/v1/items/newest?tags=story&hitsPerPage=20"
+        url = f"https://hn.algolia.com/api/v1/items/newest?tags=story&hitsPerPage=20"
         r = requests.get(url, headers=UA, timeout=TIMEOUT)
         if r.status_code == 200:
             data = r.json()
@@ -82,24 +86,31 @@ def fetch_ai_news(queries, limit=4):
             for hit in data.get("hits", [])[:30]:
                 title = (hit.get("title") or "").lower()
                 url = hit.get("url") or ""
+                ts = hit.get("created_at_i")
+                if ts and ts < cutoff_ts:
+                    continue
                 if any(k in title for k in ai_terms):
-                    add_item("HackerNews", hit["title"], url, hit.get("story_text", ""))
-        for q in ["AI 2026", "LLM 2026", "Claude 2026", "Gemini 2026"]:
+                    add_item("HackerNews", hit["title"], url, hit.get("story_text", ""), ts=ts)
+        for q in queries:
             try:
-                url = f"https://hn.algolia.com/api/v1/search?tags=story&query={quote(q)}&hitsPerPage=5"
+                url = (f"https://hn.algolia.com/api/v1/search?tags=story"
+                       f"&query={quote(q)}&hitsPerPage=5&numericFilters=created_at_i>{int(cutoff_ts)}")
                 r2 = requests.get(url, headers=UA, timeout=TIMEOUT)
                 if r2.status_code == 200:
                     data2 = r2.json()
                     for hit in data2.get("hits", [])[:limit]:
+                        ts = hit.get("created_at_i")
+                        if ts is not None and ts < cutoff_ts:
+                            continue
                         add_item("HackerNews (search)", hit["title"], hit["url"],
-                                 hit.get("story_text", ""))
+                                 hit.get("story_text", ""), ts=ts)
             except Exception as e:
                 print(f"[WARN] HN search ({q}): {e}", file=__import__("sys").stderr)
     except Exception as e:
         print(f"[WARN] HN newest: {e}", file=__import__("sys").stderr)
     time.sleep(REQUEST_DELAY)
 
-    # 2) Reddit r/MachineLearning RSS
+    # 2) Reddit r/MachineLearning RSS (filtre pubDate sur 7 jours)
     try:
         url = "https://www.reddit.com/r/MachineLearning/.rss"
         r = requests.get(url, headers=UA, timeout=TIMEOUT)
@@ -109,8 +120,17 @@ def fetch_ai_news(queries, limit=4):
             for item in root.findall("r:item", ns):
                 title = item.find("r:title", ns)
                 link = item.find("r:link", ns)
-                if title is not None and link is not None:
-                    add_item("Reddit ML", title.text.strip(), link.text.strip())
+                pub = item.find("r:pubDate", ns)
+                ts = None
+                if pub is not None and pub.text:
+                    try:
+                        ts = parsedate_to_datetime(pub.text).timestamp()
+                    except Exception:
+                        ts = None
+                if ts is not None and ts < cutoff_ts:
+                    continue
+                if title is not None and link is not None and title.text and link.text:
+                    add_item("Reddit ML", title.text.strip(), link.text.strip(), ts=ts)
     except Exception as e:
         print(f"[WARN] Reddit RSS: {e}", file=__import__("sys").stderr)
 
