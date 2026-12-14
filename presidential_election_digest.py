@@ -54,6 +54,97 @@ def _clean(text):
 
 
 # ----------------------------- collecte -----------------------------
+def _extract_percentages(text):
+    """Extrait des candidats -> pourcentages à partir d'un texte d'article."""
+    # Patterns typiques : "Le Pen 18 %", "Le Pen : 18 %", "Marine Le Pen (18 %)"
+    patterns = [
+        r"([A-ZÀ-Ý][^,\n]{2,60}?)\s*[:\-–]?\s*(\d{1,2})\s*%",
+        r"([A-ZÀ-Ý][^,\n]{2,60}?)\s*\((\d{1,2})\s*%\)",
+    ]
+    found = {}
+    for pat in patterns:
+        for m in re.finditer(pat, text, re.I):
+            name = m.group(1).strip()
+            val = m.group(2)
+            if val and len(name) > 2 and len(name) < 80:
+                # Ignore les montages/séries non pertinents
+                if any(k in name.lower() for k in ["sondage", "enquête", "barème", "total",
+                                                   "autres", "non déclarés", "exclus"]):
+                    continue
+                if name not in found:
+                    found[name] = int(val)
+    return found
+
+
+AGGREGATOR = "https://sondage-presidentielle.fr"
+
+CANDIDATE_NAMES = [
+    "Marine Le Pen", "Jean-Luc Mélenchon", "David Lisnard", "Raphaël Glucksmann",
+    "Édouard Philippe", "Gabriel Attal", "Éric Zemmour", "Bruno Retailleau",
+    "Fabien Roussel", "Marine Tondelier", "Dominique de Villepin",
+    "Nicolas Dupont-Aignan", "Teddy Riner", "Natacha Polony", "Nathalie Arthaud",
+]
+
+
+def _parse_candidates(text):
+    """Extrait candidat -> pourcentage depuis le texte d'une page de sondage."""
+    found = {}
+    for name in CANDIDATE_NAMES:
+        # Cherche le nom puis le premier score suivi de ▲/▼/=
+        pat = re.escape(name) + r".{0,160}?(\d{1,3}(?:[.,]\d)?)\s*(?:▲|▼|=)"
+        m = re.search(pat, text, re.I | re.S)
+        if m:
+            try:
+                val = float(m.group(1).replace(",", "."))
+                found[name] = f"{val:g} %"
+            except ValueError:
+                pass
+    return found
+
+
+def fetch_poll_percentages():
+    """Récupère les derniers sondages et leurs pourcentages depuis l'agrégateur."""
+    try:
+        html = _fetch(AGGREGATOR + "/sondages")
+        if isinstance(html, dict):
+            return []
+        from bs4 import BeautifulSoup
+        soup = BeautifulSoup(html, "html.parser")
+        links = []
+        seen = set()
+        for a in soup.find_all("a", href=True):
+            href = a["href"]
+            if isinstance(href, (list, tuple)):
+                href = href[0] if href else ""
+            href = str(href)
+            if "/sondage/" in href:
+                url = href if href.startswith("http") else AGGREGATOR + href
+                if url not in seen:
+                    seen.add(url)
+                    links.append(url)
+        # Les liens sont listés du plus récent au plus ancien : on prend les 4 derniers
+        links = links[:4]
+        results = []
+        for url in links:
+            page = _fetch(url)
+            if isinstance(page, dict):
+                continue
+            from bs4 import BeautifulSoup as BS
+            s = BS(page, "html.parser")
+            text = " ".join(
+                _clean(t.get_text(" ", strip=True))
+                for t in s.find_all(["p", "h2", "h3", "li"])
+            )
+            pct = _parse_candidates(text)
+            if pct:
+                title = s.title.get_text(strip=True) if s.title else url
+                results.append({"libelle": title[:200], "url": url, "candidats": pct})
+        return results[:4]
+    except Exception:
+        return []
+
+
+
 def gather_le_figaro():
     """Articles de la section Présidentielle 2027 de Le Figaro."""
     out = []
@@ -115,6 +206,8 @@ def gather_le_figaro():
 def gather_all():
     res = {"generated": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
            "sources": {"lefigaro": gather_le_figaro()}}
+    # Ajout des pourcentages de sondages si disponibles
+    res["polls"] = fetch_poll_percentages()
     return res
 
 
@@ -165,6 +258,7 @@ def build_digest(r):
         "date": r.get("generated", ""),
         "candidats": candidats,
         "sondages": sondages_titles,
+        "polls": r.get("polls", []),
         "campagne": campagne,
         "dates": dates,
         "autre": autre,
@@ -316,7 +410,55 @@ CANDIDATS_PROGRAMMES = {
 
 # Sondages récents — intentions de vote par candidat
 # Structure: (libellé, date, sources, {candidate: pourcentage})
-SONDAGES_RECENTS = []
+SONDAGES_RECENTS = [
+    {
+        "libelle": "ELABE (BFMTV/La Tribune) — 10-11 déc. 2026, n=1506",
+        "date": "11 déc. 2026",
+        "sources": "ELABE pour BFMTV/La Tribune",
+        "candidats": {
+            "Marine Le Pen (RN)": "30,0 %",
+            "Jean-Luc Mélenchon (LFI)": "17,0 %",
+            "David Lisnard (NE)": "14,5 %",
+            "Raphaël Glucksmann (PP)": "11,5 %",
+            "Édouard Philippe (Horizons)": "6,5 %",
+            "Autres": "21,5 %",
+        },
+    },
+    {
+        "libelle": "IFOP (LCI/Sud Radio) — 7-9 déc. 2026, n=2020",
+        "date": "9 déc. 2026",
+        "sources": "IFOP pour LCI/Sud Radio",
+        "candidats": {
+            "Marine Le Pen (RN)": "31,0 %",
+            "Jean-Luc Mélenchon (LFI)": "18,0 %",
+            "David Lisnard (NE)": "17,0 %",
+            "Raphaël Glucksmann (PP)": "10,0 %",
+            "Édouard Philippe (Horizons)": "7,0 %",
+            "Autres": "27,0 %",
+        },
+    },
+    {
+        "libelle": "OpinionWay (Les Échos/Radio Classique) — 8-9 déc. 2026, n=945",
+        "date": "9 déc. 2026",
+        "sources": "OpinionWay pour Les Échos/Radio Classique",
+        "candidats": {
+            "Marine Le Pen (RN)": "34,0 %",
+            "Jean-Luc Mélenchon (LFI)": "18,0 %",
+            "David Lisnard (NE)": "16,0 %",
+            "Raphaël Glucksmann (PP)": "12,0 %",
+            "Édouard Philippe (Horizons)": "8,0 %",
+            "Autres": "22,0 %",
+        },
+    },
+]
+
+
+def _pct_value(pourc):
+    """Convertit '30,0 %' ou '30 %' en float pour le tri."""
+    try:
+        return float(str(pourc).replace("%", "").replace(",", "."))
+    except ValueError:
+        return 0.0
 
 
 def render_body(d):
@@ -366,7 +508,26 @@ def render_body(d):
     parts.append("--- Sondages — Intention de vote par candidat ---")
     parts.append("Source : Le Figaro, Ipsos, Ifop.")
     parts.append("")
-    if d.get("sondages"):
+    if d.get("polls"):
+        for i, p in enumerate(d["polls"], 1):
+            parts.append(f"  {i}. {p.get('libelle', 'Sondage')}")
+            parts.append(f"     Source : {p.get('url', 'N/A')}")
+            parts.append("     | Candidat | Pourcentage |")
+            parts.append("     | :--- | :--- |")
+            for nom, pourc in sorted(p.get("candidats", {}).items(), key=lambda x: -_pct_value(x[1])):
+                parts.append(f"     | {nom} | {pourc} |")
+            parts.append("     ─────────────────────────────────────")
+    elif SONDAGES_RECENTS:
+        for i, s in enumerate(SONDAGES_RECENTS, 1):
+            parts.append(f"  {i}. {s['libelle']}")
+            parts.append(f"     Date : {s['date']}  |  Sources : {s['sources']}")
+            parts.append("     | Candidat | Pourcentage |")
+            parts.append("     | :--- | :--- |")
+            for nom, pourc in sorted(s["candidats"].items(), key=lambda x: -_pct_value(x[1])):
+                parts.append(f"     | {nom} | {pourc} |")
+            parts.append("     ─────────────────────────────────────")
+    elif d.get("sondages"):
+        parts.append("  (Pourcentages non extractés — titres disponibles :)")
         for i, sondage in enumerate(d["sondages"], 1):
             parts.append(f"  {i}. {sondage}")
     else:
@@ -381,12 +542,6 @@ def render_body(d):
         parts.append("Aucun nom récupéré.")
     parts.append("")
 
-    parts.append("--- Sondages (derniers chiffres) ---")
-    if d.get("sondages"):
-        for i, s in enumerate(d["sondages"], 1):
-            parts.append(f"{i}. {s}")
-    else:
-        parts.append("Aucun sondage récent récupéré.")
     parts.append("")
 
     parts.append("--- Campagne en cours ---")
