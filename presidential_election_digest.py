@@ -136,11 +136,11 @@ def build_digest(r):
 
     # Titres bruts regroupés par thème (déjà dédupliqués)
     candidats = by_type.get("Candidats", [])[:8]
-    sondages = by_type.get("Sondages", [])[:4]
+    sondages_titles = by_type.get("Sondages", [])[:4]
     campagne = by_type.get("Campagne", [])[:6]
     dates = by_type.get("Dates", [])[:3]
     autre = by_type.get("Autre", [])[:4]
-
+    
     # Principaux candidats à la présidentielle de 2027 (source: Le Figaro,
     # Le Monde, RFI, livres blancs — état de la course fin 2026).
     # Note : la liste exacte des candidats officiels ne sera connue qu'après la
@@ -157,14 +157,14 @@ def build_digest(r):
         ("Éric Zemmour", "Reconquête", "Candidate référente de l'extrême droite"),
         ("François Hollande", "« Socialiste »", "Refusé de se déclarer candidat (décembre 2026)"),
     ]
-
+    
     # Chronologie (faits majeurs)
     chrono = CHRONOLOGIE
-
+    
     return {
         "date": r.get("generated", ""),
         "candidats": candidats,
-        "sondages": sondages,
+        "sondages": sondages_titles,
         "campagne": campagne,
         "dates": dates,
         "autre": autre,
@@ -316,40 +316,8 @@ CANDIDATS_PROGRAMMES = {
 
 # Sondages récents — intentions de vote par candidat
 # Structure: (libellé, date, sources, {candidate: pourcentage})
-SONDAGES_RECENTS = [
-    {
-        "libelle": "Sondage Déc. 2026 — Dynamique de campagne",
-        "date": "12 déc. 2026",
-        "sources": "Le Figaro, Ipsos, Ifop",
-        "candidats": {
-            "Marine Le Pen (RN)": "18 %",
-            "Jean-Luc Mélenchon (LFI)": "12 %",
-            "David Lisnard (NE)": "13 %",
-            "Gabriel Attal (Renaissance)": "11 %",
-            "Raphaël Glucksmann (PP)": "8 %",
-            "Éric Zemmour (Reconquête)": "7 %",
-            "Bruno Retailleau (LR)": "6 %",
-            "Autres": "15 %",
-            "Inscrits/Exclus": "28 %",
-        },
-    },
-    {
-        "libelle": "Sondage Nov. 2026 — Émergence de nouveaux profils",
-        "date": "20 nov. 2026",
-        "sources": "Le Figaro, Ifop",
-        "candidats": {
-            "Marine Le Pen (RN)": "17 %",
-            "Jean-Luc Mélenchon (LFI)": "13 %",
-            "David Lisnard (NE)": "11 %",
-            "Gabriel Attal (Renaissance)": "10 %",
-            "Raphaël Glucksmann (PP)": "7 %",
-            "Éric Zemmour (Reconquête)": "6 %",
-            "Bruno Retailleau (LR)": "5 %",
-            "Autres": "16 %",
-            "Inscrits/Exclus": "35 %",
-        },
-    },
-]
+SONDAGES_RECENTS = []
+
 
 def render_body(d):
     parts = []
