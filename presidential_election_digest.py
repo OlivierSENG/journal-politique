@@ -366,14 +366,11 @@ def render_body(d):
     parts.append("--- Sondages — Intention de vote par candidat ---")
     parts.append("Source : Le Figaro, Ipsos, Ifop.")
     parts.append("")
-    for sondage in SONDAGES_RECENTS:
-        parts.append(f"  📄 {sondage['libelle']}")
-        parts.append(f"     Date : {sondage['date']}  |  Sources : {sondage['sources']}")
-        parts.append("     | Candidat | Pourcentage |")
-        parts.append("     | :--- | :--- |")
-        for nom, pourc in sorted(sondage["candidats"].items(), key=lambda x: -int(x[1].replace(" %", ""))):
-            parts.append(f"     | {nom} | {pourc} |")
-        parts.append("     ─────────────────────────────────────")
+    if d.get("sondages"):
+        for i, sondage in enumerate(d["sondages"], 1):
+            parts.append(f"  {i}. {sondage}")
+    else:
+        parts.append("Aucun sondage récent récupéré.")
     parts.append("")
 
     parts.append("--- Principaux candidats (état de la course, fin 2026) ---")
