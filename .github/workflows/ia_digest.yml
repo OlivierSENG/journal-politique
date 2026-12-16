@@ -4,7 +4,7 @@ on:
   # Planificateur quotidien — 8:00 UTC = 9h00 Paris (hiver, UTC+1)
   # En été (UTC+2): ça sera 10h00 Paris — ajuster en décembre 2026 à 7:00 UTC
   schedule:
-    - cron: "0 8 * * *"
+    - cron: "0 8 * * 1"
   workflow_dispatch:
 
 
